@@ -1,0 +1,34 @@
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "rootDir": ".",
+    "sourceMap": true,
+    "declaration": false,
+    "moduleResolution": "node",
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "lib": ["ES2022", "DOM"],
+    "skipLibCheck": true,
+    "skipDefaultLibCheck": true,
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "baseUrl": ".",
+    "paths": {
+      "@alpha-risk/types": ["libs/shared/types/src/index.ts"],
+      "@alpha-risk/validation": ["libs/shared/validation/src/index.ts"],
+      "@alpha-risk/db": ["libs/shared/db/src/index.ts"],
+      "@alpha-risk/ui": ["libs/shared/ui/src/index.ts"],
+      "@alpha-risk/game-theory": ["libs/features/game-theory/src/index.ts"],
+      "@alpha-risk/self-healing": ["libs/infrastructure/self-healing/src/index.ts"]
+    }
+  },
+  "exclude": ["node_modules", "tmp"]
+}

@@ -1,0 +1,217 @@
+// Prisma Schema for Alpha-Risk Strategy Simulator
+// Database: PostgreSQL with JSONB support for ontology extension
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// CEO Context - Decision maker's profile
+// ============================================
+model CEOContext {
+  id                  String   @id @default(uuid()) @db.Uuid
+  name                String   @db.VarChar(100)
+  organizationId      String   @db.Uuid
+  riskTolerance       Json     @db.JsonB // RiskTolerance type
+  availableAssets     Json     @db.JsonB // AvailableAssets type
+  decisionHorizon     DecisionHorizon
+  industryExpertise   String[]
+  strategicPriorities String[]
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  // Relations
+  strategyOptions   StrategyOption[]
+  simulationResults SimulationResult[]
+
+  @@index([organizationId])
+  @@map("ceo_contexts")
+}
+
+enum DecisionHorizon {
+  short
+  medium
+  long
+}
+
+// ============================================
+// Market Scenario - Competitive landscape data
+// ============================================
+model MarketScenario {
+  id                      String   @id @default(uuid()) @db.Uuid
+  name                    String   @db.VarChar(200)
+  description             String   @db.Text
+  macroeconomicIndicators Json     @db.JsonB // MacroeconomicIndicators type
+  competitors             Json     @db.JsonB // CompetitorProfile[] type
+  marketConditions        Json     @db.JsonB // MarketConditions type
+  probabilityWeight       Float    @default(0.5)
+  timeframe               String   @db.VarChar(100)
+  metadata                Json?    @db.JsonB // Extensible ontology fields
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  // Relations
+  simulationResults SimulationResult[]
+
+  @@index([name])
+  @@map("market_scenarios")
+}
+
+// ============================================
+// Strategy Option - Selectable business strategy
+// ============================================
+model StrategyOption {
+  id                    String       @id @default(uuid()) @db.Uuid
+  ceoContextId          String       @db.Uuid
+  name                  String       @db.VarChar(200)
+  description           String       @db.Text
+  strategyType          StrategyType
+  resourceRequirement   Json         @db.JsonB // ResourceRequirement type
+  riskProfile           Json         @db.JsonB // RiskProfile type
+  expectedOutcome       Json         @db.JsonB // ExpectedOutcome type
+  competitiveAdvantages String[]
+  constraints           String[]
+  isActive              Boolean      @default(true)
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+
+  // Relations
+  ceoContext              CEOContext                       @relation(fields: [ceoContextId], references: [id], onDelete: Cascade)
+  simulationResultOptions SimulationResultStrategyOption[]
+
+  @@index([ceoContextId])
+  @@index([strategyType])
+  @@map("strategy_options")
+}
+
+enum StrategyType {
+  market_entry
+  expansion
+  diversification
+  consolidation
+  innovation
+}
+
+// ============================================
+// Simulation Result - Game theory output
+// ============================================
+model SimulationResult {
+  id                  String   @id @default(uuid()) @db.Uuid
+  ceoContextId        String   @db.Uuid
+  marketScenarioId    String   @db.Uuid
+  payoffMatrix        Json     @db.JsonB // PayoffMatrix type
+  nashEquilibrium     Json     @db.JsonB // NashEquilibrium type
+  recommendations     Json     @db.JsonB // StrategyRecommendation[] type
+  sensitivityAnalysis Json     @db.JsonB // SensitivityAnalysis[] type
+  simulationMetadata  Json     @db.JsonB // SimulationMetadata type
+  summary             String   @db.Text
+  createdAt           DateTime @default(now())
+
+  // Relations
+  ceoContext      CEOContext                       @relation(fields: [ceoContextId], references: [id], onDelete: Cascade)
+  marketScenario  MarketScenario                   @relation(fields: [marketScenarioId], references: [id], onDelete: Cascade)
+  strategyOptions SimulationResultStrategyOption[]
+
+  @@index([ceoContextId])
+  @@index([marketScenarioId])
+  @@index([createdAt])
+  @@map("simulation_results")
+}
+
+// Junction table for SimulationResult <-> StrategyOption many-to-many
+model SimulationResultStrategyOption {
+  simulationResultId String @db.Uuid
+  strategyOptionId   String @db.Uuid
+
+  simulationResult SimulationResult @relation(fields: [simulationResultId], references: [id], onDelete: Cascade)
+  strategyOption   StrategyOption   @relation(fields: [strategyOptionId], references: [id], onDelete: Cascade)
+
+  @@id([simulationResultId, strategyOptionId])
+  @@map("simulation_result_strategy_options")
+}
+
+// ============================================
+// Self-Healing Infrastructure Tables
+// ============================================
+model HealthCheck {
+  id                  String        @id @default(uuid()) @db.Uuid
+  componentId         String        @db.VarChar(100)
+  componentType       ComponentType
+  componentName       String        @db.VarChar(200)
+  state               HealthState
+  lastCheckAt         DateTime      @default(now())
+  responseTimeMs      Float
+  errorMessage        String?       @db.Text
+  consecutiveFailures Int           @default(0)
+  metadata            Json?         @db.JsonB
+
+  @@unique([componentId])
+  @@index([state])
+  @@index([lastCheckAt])
+  @@map("health_checks")
+}
+
+enum ComponentType {
+  database
+  cache
+  external_api
+  computation_engine
+  message_queue
+  service
+}
+
+enum HealthState {
+  healthy
+  degraded
+  unhealthy
+  recovering
+}
+
+model RecoveryAction {
+  id            String       @id @default(uuid()) @db.Uuid
+  componentId   String       @db.VarChar(100)
+  actionType    ActionType
+  triggeredAt   DateTime     @default(now())
+  completedAt   DateTime?
+  success       Boolean      @default(false)
+  errorMessage  String?      @db.Text
+  attemptNumber Int          @default(1)
+
+  @@index([componentId])
+  @@index([triggeredAt])
+  @@map("recovery_actions")
+}
+
+enum ActionType {
+  restart
+  reconnect
+  failover
+  circuit_break
+  retry
+  notify
+}
+
+model CircuitBreakerState {
+  id             String              @id @default(uuid()) @db.Uuid
+  componentId    String              @unique @db.VarChar(100)
+  state          CircuitState        @default(closed)
+  failureCount   Int                 @default(0)
+  successCount   Int                 @default(0)
+  lastFailureAt  DateTime?
+  nextRetryAt    DateTime?
+  threshold      Int                 @default(5)
+  resetTimeoutMs Int                 @default(30000)
+
+  @@map("circuit_breaker_states")
+}
+
+enum CircuitState {
+  closed
+  open
+  half_open
+}

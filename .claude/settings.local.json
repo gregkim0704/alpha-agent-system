@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cd:*)",
+      "Bash(pnpm db:generate:*)",
+      "Bash(npx prisma generate:*)"
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "@alpha-risk/api-app",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "serve": "nest start --watch",
+    "build": "nest build",
+    "start": "node dist/main.js",
+    "test": "jest"
+  }
+}

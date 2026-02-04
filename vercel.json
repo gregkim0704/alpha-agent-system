@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "version": 2,
+  "framework": "nextjs",
+  "buildCommand": "pnpm install && npx nx build frontend-app",
+  "outputDirectory": "apps/frontend-app/.next",
+  "installCommand": "pnpm install",
+  "env": {
+    "NEXT_PUBLIC_API_URL": "@api_url"
+  },
+  "regions": ["icn1"],
+  "ignoreCommand": "git diff HEAD^ HEAD --quiet -- apps/frontend-app libs/shared"
+}
